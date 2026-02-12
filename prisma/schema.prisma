@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CREATOR
+  BRAND
+}
+
+enum SocialProvider {
+  GOOGLE
+  INSTAGRAM
+  TIKTOK
+  YOUTUBE
+  LINKEDIN
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  passwordHash  String?
+  role          Role
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  profile       Profile?
+  socialAccounts SocialAccount[]
+  waitlistEntry WaitlistEntry?
+
+  // NextAuth models
+  accounts      Account[]
+  sessions      Session[]
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  displayName String?
+  brandName   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SocialAccount {
+  id                String         @id @default(cuid())
+  userId            String
+  provider          SocialProvider
+  providerAccountId String
+  accessToken       String?
+  refreshToken      String?
+  expiresAt         DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+}
+
+model WaitlistEntry {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  createdAt      DateTime  @default(now())
+  referralCode   String    @unique
+  referredByCode String?
+
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referralsFromMe Referral[]  @relation("Referrer")
+  referralToMe    Referral[]  @relation("Referred")
+}
+
+model Referral {
+  id                        String        @id @default(cuid())
+  referrerWaitlistEntryId   String
+  referredWaitlistEntryId   String @unique
+  createdAt                 DateTime @default(now())
+
+  referrer WaitlistEntry @relation("Referrer", fields: [referrerWaitlistEntryId], references: [id], onDelete: Cascade)
+  referred WaitlistEntry @relation("Referred", fields: [referredWaitlistEntryId], references: [id], onDelete: Cascade)
+}
+
+// NextAuth required models
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
