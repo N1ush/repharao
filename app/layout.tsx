@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "statroom",
-  description: "Creator <> Brand onboarding MVP",
+  title: "VoiceQR",
+  description: "QR-Codes erstellen und Sprachnachrichten empfangen",
 };
 
 export default function RootLayout({
