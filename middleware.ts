@@ -13,7 +13,13 @@ export async function middleware(request: NextRequest) {
 
   const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
 
-  if (!token && (pathname.startsWith("/creator") || pathname.startsWith("/brand"))) {
+  if (
+    !token &&
+    (pathname.startsWith("/creator") ||
+      pathname.startsWith("/brand") ||
+      pathname.startsWith("/dashboard") ||
+      pathname.startsWith("/pages"))
+  ) {
     return NextResponse.redirect(new URL("/auth/login", request.url));
   }
 
